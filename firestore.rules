@@ -1,0 +1,230 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything not explicitly matched
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.size() == 6 && code.matches('^[0-9]{6}$');
+    }
+
+    function isValidModeName(mode) {
+      return mode in ['GOD_MODE', 'MODE_75', 'MODE_25', 'MODE_10', 'MODE_0', 'NORMAL_MODE', 'HIDDEN'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'deviceName', 'lastActiveMode',
+          'shareGameProgress', 'shareDiceTelemetry', 'shareActiveMode',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'displayName', 'deviceName', 'lastActiveMode',
+          'shareGameProgress', 'shareDiceTelemetry', 'shareActiveMode',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50 &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 50 &&
+        data.lastActiveMode is string && data.lastActiveMode.size() <= 24 && isValidModeName(data.lastActiveMode) &&
+        data.shareGameProgress is bool &&
+        data.shareDiceTelemetry is bool &&
+        data.shareActiveMode is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPairingRoom(data) {
+      return data.keys().hasAll([
+          'roomCode', 'hostUid', 'hostName', 'wsHostIp', 'wsPort',
+          'roomStatus', 'memberUids', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'roomCode', 'hostUid', 'hostName', 'wsHostIp', 'wsPort',
+          'roomStatus', 'memberUids', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidRoomCode(data.roomCode) &&
+        data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 50 &&
+        data.wsHostIp is string && data.wsHostIp.size() <= 64 &&
+        data.wsPort is int && data.wsPort >= 1024 && data.wsPort <= 65535 &&
+        data.roomStatus is string && data.roomStatus in ['active', 'closed'] &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 8 &&
+        data.memberUids[0] is string &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPeerTelemetry(data) {
+      return data.keys().hasAll([
+          'peerUid', 'deviceName', 'ipAddress', 'wsPort', 'connectionState',
+          'activeMode', 'currentTurn', 'lastDiceRoll', 'tokensFinished',
+          'tokensActive', 'tokensHome', 'progressPercent', 'turnCount',
+          'shareGameProgress', 'shareDiceTelemetry', 'shareActiveMode',
+          'memberUids', 'recentEvents', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'peerUid', 'deviceName', 'ipAddress', 'wsPort', 'connectionState',
+          'activeMode', 'currentTurn', 'lastDiceRoll', 'tokensFinished',
+          'tokensActive', 'tokensHome', 'progressPercent', 'turnCount',
+          'shareGameProgress', 'shareDiceTelemetry', 'shareActiveMode',
+          'memberUids', 'recentEvents', 'createdAt', 'updatedAt'
+        ]) &&
+        data.peerUid is string && data.peerUid.size() >= 1 && data.peerUid.size() <= 128 &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 50 &&
+        data.ipAddress is string && data.ipAddress.size() <= 64 &&
+        data.wsPort is int && data.wsPort >= 0 && data.wsPort <= 65535 &&
+        data.connectionState is string && data.connectionState in ['CONNECTED', 'RECONNECTING', 'OFFLINE'] &&
+        data.activeMode is string && data.activeMode.size() <= 24 && isValidModeName(data.activeMode) &&
+        data.currentTurn is string && data.currentTurn.size() >= 1 && data.currentTurn.size() <= 16 &&
+        data.lastDiceRoll is int && data.lastDiceRoll >= 0 && data.lastDiceRoll <= 6 &&
+        data.tokensFinished is int && data.tokensFinished >= -1 && data.tokensFinished <= 4 &&
+        data.tokensActive is int && data.tokensActive >= -1 && data.tokensActive <= 4 &&
+        data.tokensHome is int && data.tokensHome >= -1 && data.tokensHome <= 4 &&
+        data.progressPercent is int && data.progressPercent >= -1 && data.progressPercent <= 100 &&
+        data.turnCount is int && data.turnCount >= -1 && data.turnCount <= 100000 &&
+        data.shareGameProgress is bool &&
+        data.shareDiceTelemetry is bool &&
+        data.shareActiveMode is bool &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 8 &&
+        data.memberUids[0] is string &&
+        data.recentEvents is list && data.recentEvents.size() <= 15 &&
+        (data.recentEvents.size() == 0 || data.recentEvents[0] is string) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 1. User profiles
+    match /users/{userId} {
+      allow get, list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'deviceName', 'lastActiveMode',
+                         'shareGameProgress', 'shareDiceTelemetry', 'shareActiveMode', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 2. 6-digit Pairing Rooms
+    match /pairing_rooms/{roomCode} {
+      // Single-doc get requires knowing exact 6-digit roomCode; list strictly scoped to memberUids
+      allow get: if isSignedIn() && isValidRoomCode(roomCode) &&
+                    (existing().roomStatus == 'active' || request.auth.uid in existing().memberUids);
+
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+      allow create: if isSignedIn() &&
+                       isValidRoomCode(roomCode) &&
+                       isValidPairingRoom(incoming()) &&
+                       incoming().hostUid == request.auth.uid &&
+                       incoming().roomCode == roomCode &&
+                       incoming().roomStatus == 'active' &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().memberUids[0] == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidRoomCode(roomCode) &&
+                       existing().roomStatus != 'closed' &&
+                       isValidPairingRoom(incoming()) &&
+                       incoming().hostUid == existing().hostUid &&
+                       incoming().roomCode == existing().roomCode &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Host updates WebSocket endpoint or closes room
+                         (request.auth.uid == existing().hostUid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'wsHostIp', 'wsPort', 'roomStatus', 'updatedAt'
+                          ])) ||
+                         // Action: Peer joins with exact 6-digit roomCode
+                         (!(request.auth.uid in existing().memberUids) &&
+                          incoming().memberUids.hasAll(existing().memberUids) &&
+                          request.auth.uid in incoming().memberUids &&
+                          incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'memberUids', 'updatedAt'
+                          ])) ||
+                         // Action: Non-host peer leaves room
+                         (request.auth.uid in existing().memberUids &&
+                          request.auth.uid != existing().hostUid &&
+                          !(request.auth.uid in incoming().memberUids) &&
+                          existing().memberUids.hasAll(incoming().memberUids) &&
+                          incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'memberUids', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() && isValidRoomCode(roomCode) && existing().hostUid == request.auth.uid;
+
+      // 3. Peer Telemetry Subcollection
+      match /peers/{peerUid} {
+        allow get: if isSignedIn() && isValidRoomCode(roomCode) && isValidId(peerUid) &&
+                      (request.auth.uid == peerUid || request.auth.uid in existing().memberUids);
+
+        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidRoomCode(roomCode) &&
+                         isValidId(peerUid) &&
+                         request.auth.uid == peerUid &&
+                         isValidPeerTelemetry(incoming()) &&
+                         incoming().peerUid == request.auth.uid &&
+                         request.auth.uid in incoming().memberUids &&
+                         exists(/databases/$(database)/documents/pairing_rooms/$(roomCode)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/pairing_rooms/$(roomCode)).data.memberUids;
+
+        allow update: if isSignedIn() &&
+                         isValidRoomCode(roomCode) &&
+                         isValidId(peerUid) &&
+                         request.auth.uid == peerUid &&
+                         incoming().peerUid == existing().peerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidPeerTelemetry(incoming()) &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'deviceName', 'ipAddress', 'wsPort', 'connectionState',
+                           'activeMode', 'currentTurn', 'lastDiceRoll', 'tokensFinished',
+                           'tokensActive', 'tokensHome', 'progressPercent', 'turnCount',
+                           'shareGameProgress', 'shareDiceTelemetry', 'shareActiveMode',
+                           'memberUids', 'recentEvents', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidRoomCode(roomCode) && isValidId(peerUid) &&
+                         (request.auth.uid == peerUid ||
+                          get(/databases/$(database)/documents/pairing_rooms/$(roomCode)).data.hostUid == request.auth.uid);
+      }
+    }
+  }
+}

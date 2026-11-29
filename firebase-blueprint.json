@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated operator profile and telemetry sharing preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the operator" },
+        "displayName": { "type": "string", "description": "Display name shown to paired devices" },
+        "deviceName": { "type": "string", "description": "Android device model/alias" },
+        "lastActiveMode": {
+          "type": "string",
+          "enum": ["GOD_MODE", "MODE_75", "MODE_25", "MODE_10", "MODE_0", "NORMAL_MODE"]
+        },
+        "shareGameProgress": { "type": "boolean" },
+        "shareDiceTelemetry": { "type": "boolean" },
+        "shareActiveMode": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "deviceName",
+        "lastActiveMode",
+        "shareGameProgress",
+        "shareDiceTelemetry",
+        "shareActiveMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PairingRoom": {
+      "title": "PairingRoom",
+      "description": "6-digit code pairing room synchronizing paired devices and optional LAN WebSocket endpoint.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string", "description": "6-digit pairing code" },
+        "hostUid": { "type": "string", "description": "UID of the host operator" },
+        "hostName": { "type": "string", "description": "Host device display name" },
+        "wsHostIp": { "type": "string", "description": "Local Wi-Fi or Hotspot IPv4 address" },
+        "wsPort": { "type": "integer", "description": "WebSocket TCP port" },
+        "roomStatus": { "type": "string", "enum": ["active", "closed"] },
+        "memberUids": { "type": "array", "description": "Authorized member UIDs (max 8)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "roomCode",
+        "hostUid",
+        "hostName",
+        "wsHostIp",
+        "wsPort",
+        "roomStatus",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PeerTelemetry": {
+      "title": "PeerTelemetry",
+      "description": "Real-time game progress, player status, and dice telemetry shared by a paired device.",
+      "type": "object",
+      "properties": {
+        "peerUid": { "type": "string", "description": "Firebase Auth UID of the reporting peer" },
+        "deviceName": { "type": "string" },
+        "ipAddress": { "type": "string" },
+        "wsPort": { "type": "integer" },
+        "connectionState": { "type": "string", "enum": ["CONNECTED", "RECONNECTING", "OFFLINE"] },
+        "activeMode": { "type": "string" },
+        "currentTurn": { "type": "string" },
+        "lastDiceRoll": { "type": "integer" },
+        "tokensFinished": { "type": "integer" },
+        "tokensActive": { "type": "integer" },
+        "tokensHome": { "type": "integer" },
+        "progressPercent": { "type": "integer" },
+        "turnCount": { "type": "integer" },
+        "shareGameProgress": { "type": "boolean" },
+        "shareDiceTelemetry": { "type": "boolean" },
+        "shareActiveMode": { "type": "boolean" },
+        "memberUids": { "type": "array", "description": "Denormalized room member UIDs for query isolation" },
+        "recentEvents": { "type": "array", "description": "Bounded list of recent shared events" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "peerUid",
+        "deviceName",
+        "ipAddress",
+        "wsPort",
+        "connectionState",
+        "activeMode",
+        "currentTurn",
+        "lastDiceRoll",
+        "tokensFinished",
+        "tokensActive",
+        "tokensHome",
+        "progressPercent",
+        "turnCount",
+        "shareGameProgress",
+        "shareDiceTelemetry",
+        "shareActiveMode",
+        "memberUids",
+        "recentEvents",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and privacy sharing defaults"
+    },
+    "/pairing_rooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/PairingRoom" },
+      "description": "Active 6-digit pairing rooms"
+    },
+    "/pairing_rooms/{roomCode}/peers/{peerUid}": {
+      "schema": { "$ref": "#/entities/PeerTelemetry" },
+      "description": "Real-time telemetry documents published by paired devices"
+    }
+  }
+}

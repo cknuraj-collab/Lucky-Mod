@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Ludo Control Engine</string>
+    <string name="nav_arena">Arena</string>
+    <string name="nav_modes">Modes</string>
+    <string name="nav_dice_lab">Dice</string>
+    <string name="nav_connect">Pairing</string>
+    <string name="nav_monitor">Monitor</string>
+    <string name="cd_ludo_board">Interactive Ludo testing board</string>
+    <string name="cd_qr_code">Device pairing QR code</string>
+    <string name="cd_scan_qr">Scan pairing QR code</string>
+    <string name="cd_roll_dice">Roll tactical die</string>
+    <string name="cd_reset_game">Reset Ludo board</string>
+    <string name="cd_close">Close</string>
+</resources>

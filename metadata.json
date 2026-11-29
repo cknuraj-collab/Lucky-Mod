@@ -1,0 +1,6 @@
+{
+  "name": "Ludo Control Engine",
+  "description": "Advanced Android Ludo control engine with secure device pairing, live monitoring, dice control, and six testing modes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
